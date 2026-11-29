@@ -301,7 +301,7 @@ function drawAppItem(what) {
     if (state.mode === "solo") frag.push(rowButton("Restaurer une copie", "Remplace les données de ce téléphone par celles du fichier choisi", () => pickFile("restore")));
     frag.push(drawItem({ type: "text", text: (state.protectedStorage === true ? "iOS protège le stockage de cette app." : "Stockage ordinaire : une copie de secours régulière est recommandée.") + ` Moteur prêt en ${state.engineMs} ms.` }));
   }
-  if (what === "tour") frag.push(rowButton("Refaire la visite guidée", "Huit étapes pour retrouver l'essentiel de l'app", () => startTour()));
+  if (what === "tour") frag.push(rowButton("Refaire la visite guidée", "Le tour complet de l'app, écran par écran", () => startTour()));
   if (what === "reset") frag.push(rowButton("Effacer les données de ce téléphone", "Revient à l'écran de bienvenue", resetAll, "bad"));
   return frag;
 }
@@ -466,14 +466,33 @@ function setupMac() {
 
 // --- Visite guidée : au premier lancement, et à la demande depuis l'Aide ---
 const TOUR = [
-  { tab: "home", target: ".cards", title: "Vos comptes", text: "Chaque compte est une carte. Faites-les défiler de côté, et touchez-en une pour ouvrir le compte : ses opérations, son pointage, sa note." },
-  { tab: "home", target: ".actions", title: "Saisir en trois gestes", text: () => state.mode === "mac" ? "Dépense, revenu ou virement : tapez le montant, un libellé, et l'opération part vers le Mac, qui la validera." : "Dépense, revenu ou virement : tapez le montant, un libellé, et enregistrez. Sans catégorie choisie, PRISM reprend celle de vos saisies semblables." },
-  { tab: "home", target: ".monthbox", title: "Le mois en une barre", text: "Chaque couleur est une catégorie de dépense. À droite, ce qu'il reste du budget. Touchez la barre pour ouvrir le Budget." },
-  { tab: "home", target: "#period", title: "Changer de période", text: "Les flèches passent au mois précédent ou suivant. Accueil, Opérations et Budget suivent la même période." },
-  { tab: "operations", target: ".chips", title: "Retrouver une opération", text: "Recherchez par libellé, ou filtrez : dépenses, revenus, à pointer, sans catégorie. Touchez une ligne pour la modifier, la pointer ou la supprimer." },
-  { tab: "budget", target: "#primary", title: "Tenir un budget", text: () => state.mode === "mac" ? "Vos enveloppes viennent du Mac : ce qui est prévu, ce qui est dépensé, ce qu'il reste." : "Ce bouton crée une enveloppe : le montant que vous comptez dépenser dans une catégorie. Elle vaut pour ce mois et les suivants.", fallback: ".screen-head" },
-  { tab: "more", target: "section .card", title: "Tout le reste", text: "Charges fixes, Calendrier, Analyse, Patrimoine, Marché et signaux, Contrats… Chaque rubrique s'ouvre d'ici, ainsi que les Réglages et la copie de secours." },
-  { tab: "home", target: "#tabs", title: "C'est à vous", text: "Les quatre onglets sont toujours là. Pour revoir cette visite : Plus, puis Aide, « Refaire la visite guidée »." }
+  { tab: "home", target: ".cards", title: "Vos comptes", text: "Chaque compte est une carte : bleue pour un compte courant, verte pour l'épargne, violette pour un placement. Faites-les défiler de côté, et touchez-en une pour ouvrir le compte." },
+  { tab: "home", target: ".actions", title: "Saisir en trois gestes", text: () => state.mode === "mac" ? "Dépense, revenu ou virement : tapez le montant, un libellé, et l'opération part vers le Mac, qui la validera." : "Dépense, revenu ou virement : tapez le montant, un libellé, et enregistrez. Le montant accepte un calcul, comme 12,50+3. Sans catégorie choisie, PRISM reprend celle de vos saisies semblables." },
+  { tab: "home", target: ".monthbox", title: "Le mois en une barre", text: "Chaque couleur est une catégorie de dépense. À droite, ce qu'il reste du budget. Dessous : revenus, dépenses et solde de la période. Touchez la barre pour ouvrir le Budget." },
+  { tab: "home", target: "#period", title: "Changer de période", text: "Les flèches passent au mois précédent ou suivant. Accueil, Opérations et Budget suivent la même période. « Auj. » ramène à la période en cours." },
+  { tab: "home", target: "section:nth-of-type(4)", fallback: ".screen-head", title: "Ce qui vous attend", text: "Sous la barre du mois, PRISM signale ce qui demande un geste : une charge fixe en attente, une opération sans catégorie, une copie de secours à faire. Plus bas, le solde prévu en fin de période et les dernières opérations." },
+  { tab: "operations", target: ".search", title: "Rechercher", text: "Tapez un libellé, une catégorie, un compte ou un montant : la liste se réduit aux opérations qui correspondent." },
+  { tab: "operations", target: ".chips", title: "Filtrer", text: "Dépenses, revenus, virements, à pointer, sans catégorie. « Tout l'historique » sort de la période affichée." },
+  { tab: "operations", target: "section:nth-of-type(2) .row", fallback: ".figs", title: "Modifier une opération", text: () => state.mode === "mac" ? "Chaque ligne montre la catégorie, le compte et le montant. Une coche verte indique une opération pointée. Les modifications se font sur le Mac." : "Touchez une ligne pour la modifier, la pointer, la dupliquer ou la supprimer. Une coche verte indique une opération pointée. Une opération supprimée reste trente jours dans la corbeille." },
+  { tab: "budget", target: ".figs", title: "Le budget en trois chiffres", text: "Ce qui est prévu dans vos enveloppes, ce qui est déjà dépensé, et ce qu'il reste pour la période." },
+  { tab: "budget", target: "#primary", fallback: "section:nth-of-type(2)", title: "Les enveloppes", text: () => state.mode === "mac" ? "Une enveloppe est le montant prévu pour une catégorie. Sa jauge passe au rouge quand elle est dépassée. Elles se règlent sur le Mac." : "Ce bouton crée une enveloppe : le montant que vous comptez dépenser dans une catégorie, par période ou par semaine. Elle vaut pour ce mois et les suivants. Sa jauge passe au rouge quand elle est dépassée." },
+  { tab: "more", target: "section .card", title: "Toutes les rubriques", text: "Le reste de l'app s'ouvre d'ici. Les étapes suivantes font le tour des rubriques, une par une." },
+  { go: "accounts", target: ".figs", title: "Comptes", text: "Tous vos comptes, rangés par nature, avec ce qui est disponible, épargné et placé. Touchez un compte pour ses opérations, ce qui reste à pointer et une note libre." },
+  { go: "recurring", target: ".figs", title: "Charges fixes", text: "Loyer, abonnements, salaire, épargne programmée. PRISM reconnaît l'opération qui règle chaque échéance. Une échéance passée sans opération apparaît « en attente » : touchez-la pour la saisir." },
+  { go: "calendar", target: ".figs", title: "Calendrier", text: "Le mois jour par jour : les opérations passées, et les échéances encore attendues." },
+  { go: "analysis", target: ".figs", title: "Analyse", text: "Revenus et dépenses moyens, taux d'épargne, évolution mois par mois et par catégorie, sur 3, 6 ou 12 mois. En bas, le bilan de chaque année." },
+  { go: "wealth", target: ".figs", title: "Patrimoine", text: "Votre patrimoine net et sa composition, la réserve de sécurité en mois de dépenses, et vos objectifs d'épargne." },
+  { go: "loans", target: ".figs", title: "Prêts et biens", text: "Le capital restant dû, les mensualités, et la valeur nette de chaque bien. Les prêts se créent sur le Mac." },
+  { go: "portfolio", target: ".figs", title: "Portefeuille", text: "Vos lignes de placement : quantité, cours, valeur et plus-value de chaque titre." },
+  { go: "market", target: "section .card", title: "Marché et signaux", text: "La lecture technique de chaque titre : tendance, RSI, MACD, moyennes, niveaux clés, signaux et stratégies rejouées sur l'historique. « Comprendre les indicateurs » explique chaque terme." },
+  { go: "contracts", target: "section .card", title: "Contrats", text: "Assurances, abonnements, garanties. PRISM calcule la date limite pour résilier et vous prévient à l'approche." },
+  { go: "tax", target: ".figs", title: "Impôts", text: "Une estimation de l'impôt de l'année, comparée à ce qui est déjà prélevé." },
+  { go: "sharing", target: "section .card", title: "Répartition du couple", text: "La part de chacun dans les charges communes, et le versement à faire au compte commun, que PRISM peut créer en une opération." },
+  { go: "homeHelp", target: ".figs", title: "Aides à domicile", text: "Ce que coûtent vos intervenants à domicile, les aides reçues et le crédit d'impôt." },
+  { go: "settings", target: "section .card", title: "Réglages", text: "Le mode d'utilisation, le masquage des montants, le découpage des périodes, la clôture d'une période, les règles de catégorisation et vos catégories." },
+  { go: "data", target: "section:nth-of-type(2) .card", fallback: "section .card", title: "Données et copie de secours", text: () => state.mode === "mac" ? "« Actualiser depuis le Mac » recharge les données déposées par le Mac. La corbeille garde trente jours ce qui a été supprimé." : "Vos données ne vivent que sur ce téléphone : exportez régulièrement une copie de secours, PRISM vous le rappelle. La corbeille garde trente jours ce qui a été supprimé." },
+  { go: "help", target: "section .card", title: "Aide", text: "Les réponses aux questions courantes, avec une recherche. C'est ici que cette visite se relance." },
+  { tab: "home", target: "#tabs", title: "C'est à vous", text: "Les quatre onglets sont toujours sous le pouce. Bonne gestion." }
 ];
 let tourIndex = -1;
 function endTour() { tourIndex = -1; $("tour").hidden = true; set("tourDone", true); }
@@ -483,10 +502,11 @@ function showTourStep(index) {
   if (index < 0) index = 0;
   if (index >= TOUR.length) { endTour(); tab("home"); return; }
   tourIndex = index; const step = TOUR[index];
-  if (!state.stack.length || state.stack.length > 1 || state.stack[0].screen !== step.tab) tab(step.tab);
+  if (step.go) { if (state.stack.length !== 2 || top().screen !== step.go) { tab("more"); go(step.go); } }
+  else if (!state.stack.length || state.stack.length > 1 || state.stack[0].screen !== step.tab) tab(step.tab);
   const layer = $("tour"); layer.hidden = false;
   let target = document.querySelector(step.target); if (!target || target.hidden || !target.getBoundingClientRect().width) target = step.fallback ? document.querySelector(step.fallback) : null;
-  if (target && !["#tabs", "#period", "#primary"].includes(step.target)) target.scrollIntoView({ block: "center" });
+  if (target && !["#tabs", "#period", "#primary"].includes(step.target)) { window.scrollTo(0, 0); const r0 = target.getBoundingClientRect(); if (r0.bottom > window.innerHeight * 0.55) target.scrollIntoView({ block: "center" }); }
   const hole = $("tour-hole"), card = $("tour-card");
   const text = typeof step.text === "function" ? step.text() : step.text;
   $("tour-title").textContent = step.title; $("tour-text").textContent = text; $("tour-count").textContent = (index + 1) + " sur " + TOUR.length;
