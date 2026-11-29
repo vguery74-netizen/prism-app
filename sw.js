@@ -1,8 +1,9 @@
 // Garde l'app entière sur le téléphone : après la première visite, elle s'ouvre sans réseau.
-const VERSION = "prism-proto-1";
-const FILES = ["./", "index.html", "app.js", "engine.mjs", "prism.wasm", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+// Changer VERSION à chaque publication : c'est ce qui fait télécharger la nouvelle version.
+const VERSION = "prism-2026-11-29-1";
+const FILES = ["./", "index.html", "app.css", "app.js", "engine.mjs", "prism.wasm", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
