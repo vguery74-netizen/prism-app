@@ -12,7 +12,7 @@ const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/>', list: '<path d="M5 7h14M5 12h14M5 17h14"/>', budget: '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/>',
   more: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  transfer: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>', in: '<path d="M12 5v13M6 12l6 6 6-6"/>', people: '<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.900 1.500 5.500 4.500M15.500 14.700c2.300 0 4 1.300 4.700 3.800"/>',
+  transfer: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>', in: '<path d="M12 5v13M6 12l6 6 6-6"/>', out: '<path d="M12 5v13M6 12l6 6 6-6"/>', up: '<path d="M12 19V6M6 12l6-6 6 6"/>', people: '<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.900 1.500 5.500 4.500M15.500 14.700c2.300 0 4 1.300 4.700 3.800"/>',
   question: '<path d="M9.2 9.200a3 3 0 115 2.200c-1 .800-2.200 1.400-2.200 2.900"/><circle cx="12" cy="17.600" r=".6"/>', filter: '<path d="M4 6h16l-6 7v5l-4 1v-6z"/>', note: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', wallet: '<rect x="3.500" y="6" width="17" height="12" rx="2.500"/><path d="M15.500 12h2"/>', repeat: '<path d="M5 12a7 7 0 0112-5l2 2M19 5v4h-4M19 12a7 7 0 01-12 5l-2-2M5 19v-4h4"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
@@ -100,6 +100,16 @@ function mark(item) {
   if (item.icon in RUBRIC_HUE && !item.tone) { node.classList.add("square"); node.innerHTML = svg(item.icon); node.style.setProperty("--tint", tint(RUBRIC_HUE[item.icon])); return node; }
   node.innerHTML = svg(item.icon); node.style.setProperty("--tint", TONE_TINT[item.tone] ?? "var(--soft)"); return node;
 }
+// La carte d'un compte : un fond à facettes, comme les faces d'un prisme.
+const FACETS = '<svg class="facets" viewBox="0 0 342 198" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 190,0 90,198 0,198" fill="var(--c1)"/><polygon points="190,0 342,0 342,90 150,80" fill="var(--c2)"/><polygon points="150,80 342,90 342,198 230,198" fill="var(--c3)"/><polygon points="90,198 150,80 230,198" fill="var(--c4)"/><polygon points="190,0 150,80 60,62" fill="var(--c5)" opacity=".9"/></svg>';
+function accountCard(card) {
+  const node = el(card.action ? "button" : "div", "acct " + (card.style ?? "cash")); node.setAttribute("role", "listitem"); node.innerHTML = FACETS;
+  const head = el("div", "head"); head.append(el("span", "", card.name), el("b", "", "PRISM"));
+  const foot = el("div", "foot"); foot.append(el("span", "", card.left ?? "")); if (card.right) foot.append(el("span", "", card.right));
+  node.append(head, el("div", "worth", card.value), foot);
+  if (card.action) node.onclick = () => perform(card.action);
+  return node;
+}
 function legend(entries) {
   const node = el("div", "legend");
   for (const entry of entries) { const one = el("span"); const dot = el("i"); dot.style.background = entry.color; one.append(dot, document.createTextNode(entry.name)); if (entry.value) one.append(el("b", "", entry.value)); node.append(one); }
@@ -135,6 +145,26 @@ function drawItem(item) {
   if (item.type === "figures") {
     const node = el("div", "figs");
     for (const fig of item.figures) node.append(figureBox(fig));
+    return node;
+  }
+  if (item.type === "cards") {
+    const node = el("div", "cards"); node.setAttribute("role", "list");
+    for (const card of item.cards) node.append(accountCard(card));
+    return node;
+  }
+  if (item.type === "actions") {
+    const node = el("div", "actions");
+    for (const one of item.actions) { const b = el("button", one.strong ? "strong" : ""); b.innerHTML = svg(one.icon); b.append(document.createTextNode(one.title)); b.onclick = () => perform(one.action); node.append(b); }
+    return node;
+  }
+  if (item.type === "month") {
+    const node = el("div", "monthbox"); const tap = el("button", "month");
+    const top = el("div", "top"); top.append(el("b", "", item.title), el("span", "", item.side)); tap.append(top);
+    const band = el("div", "spectrum"); band.setAttribute("role", "img"); band.setAttribute("aria-label", item.bands.length ? item.bands.map((x) => x.name + " " + x.value).join(", ") : item.empty);
+    item.bands.forEach((x, index) => { const part = el("span"); part.style.width = Math.max(x.ratio * 100, 1.2) + "%"; part.style.background = tint(x.hue); part.style.animationDelay = index * 50 + "ms"; band.append(part); });
+    tap.append(band); tap.onclick = () => perform(item.action);
+    node.append(tap, item.bands.length ? legend(item.bands.map((x) => ({ name: x.name, value: x.value, color: tint(x.hue) }))) : el("div", "legend", item.empty));
+    const strip = el("div", "strip"); for (const fig of item.figures) strip.append(figureBox(fig)); node.append(strip);
     return node;
   }
   if (item.type === "hero") {
@@ -178,8 +208,7 @@ function drawItem(item) {
 function drawSection(sec) {
   const node = el("section");
   if (sec.title) node.append(el("h2", "", sec.title));
-  const bare = sec.items.length > 0 && sec.items.every((item) => item.type === "hero" || item.type === "chips");
-  const card = el("div", bare ? "card bare" : "card");
+  const card = el("div", "card");
   for (const item of sec.items) { const drawn = drawItem(item); if (drawn instanceof DocumentFragment || Array.isArray(drawn)) card.append(...[].concat(drawn)); else card.append(drawn); }
   node.append(card);
   if (sec.note) node.append(el("div", "note", sec.note));
@@ -310,10 +339,10 @@ function openForm(name, params, custom) {
   if (form.error) return toast(form.error);
   const values = {}; const wrappers = [];
   const card = $("sheet-card"); const head = el("div", "sheet-head");
-  const cancel = el("button", "", "Annuler"); cancel.onclick = closeSheet;
-  const submit = el("button", "go", form.submitTitle ?? "Enregistrer");
-  head.append(cancel, el("h3", "", form.title), submit);
-  const box = el("div", "card"); const lead = el("div"); const error = el("div", "error"); error.hidden = true;
+  const cancel = el("button", "", "Fermer"); cancel.onclick = closeSheet;
+  const submit = el("button", "sheet-go", form.submitTitle ?? "Enregistrer");
+  head.append(el("h3", "", form.title), cancel);
+  const box = el("div", "fields"); const lead = el("div"); const error = el("div", "error"); error.hidden = true;
   const visible = (field) => { if (!field.when) return true; const neq = field.when.includes("!="); const [key, value] = field.when.split(neq ? "!=" : "="); return neq ? values[key] !== value : values[key] === value; };
   const refresh = () => { for (const w of wrappers) w.node.hidden = !visible(w.field); };
   for (const field of form.fields) {
@@ -368,8 +397,9 @@ function openForm(name, params, custom) {
   refresh();
   const nodes = [head, lead, box, error];
   if (form.note) nodes.push(el("div", "sheet-note", form.note));
+  nodes.push(submit);
   if (form.extra) {
-    const extra = el("div", "card"); extra.style.marginTop = "16px";
+    const extra = el("div", "card extra");
     for (const item of form.extra) { const b = drawItem(item); b.onclick = async () => { closeSheet(); await perform(item.action); if ($("sheet").hidden) render(false); }; extra.append(b); }
     nodes.push(extra);
   }
@@ -386,9 +416,7 @@ function openForm(name, params, custom) {
 function welcome() {
   $("tabs").hidden = true; $("back").hidden = true; $("primary").hidden = true; $("period").replaceChildren();
   const box = el("div", "welcome");
-  const logo = el("img", "mark"); logo.src = "icon-192.png"; logo.alt = "";
-  const band = el("div", "spectrum"); HUES.forEach((h, index) => { const part = el("span"); part.style.flex = "1"; part.style.background = `var(${h})`; part.style.animationDelay = index * 50 + "ms"; band.append(part); });
-  box.append(logo, el("h2", "", "Vos comptes, décomposés."), band, el("p", "", "Comment voulez-vous utiliser PRISM sur cet iPhone ?"));
+  box.append(accountCard({ name: "Votre compte", value: "PRISM", left: "Tout reste sur votre téléphone", style: "cash" }), el("h2", "", "Vos comptes, en clair."), el("p", "", "Comment voulez-vous utiliser PRISM sur cet iPhone ?"));
   const solo = drawSection({ items: [{ type: "row", icon: "home", tone: "accent", title: "iPhone seul", detail: "Tout reste sur ce téléphone", action: { kind: "none" } }], note: "Vous partez d'un premier compte, ou d'une copie de secours." });
   solo.querySelector(".row").onclick = async () => { state.mode = "solo"; await set("mode", "solo"); setupSolo(); };
   const mac = drawSection({ items: [{ type: "row", icon: "transfer", tone: "accent", title: "Avec PRISM sur Mac", detail: "Le Mac garde les données", action: { kind: "none" } }], note: "L'iPhone consulte, et envoie ses saisies au Mac par le raccourci « " + SHORTCUT + " »." });
