@@ -19,14 +19,14 @@ const ICONS = {
   data: '<ellipse cx="12" cy="6.500" rx="7" ry="2.800"/><path d="M5 6.500v11c0 1.500 3.100 2.800 7 2.800s7-1.300 7-2.800v-11M5 12c0 1.500 3.100 2.800 7 2.800s7-1.300 7-2.800"/>',
   help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.700 9.700a2.400 2.400 0 114 1.800c-.800.600-1.700 1.100-1.700 2.300"/><circle cx="12" cy="16.700" r=".5"/>', chart: '<path d="M5 19V9M10 19V5M15 19v-7M20 19v-11"/>',
   calendar: '<rect x="4" y="5.500" width="16" height="14" rx="2.500"/><path d="M4 10h16M8.500 3.500v3.500M15.500 3.500v3.500"/>', doc: '<path d="M7 3.500h7l4 4v13H7z"/><path d="M14 3.500v4h4M10 12.500h5M10 16h5"/>',
-  bank: '<path d="M4 10l8-5.500 8 5.500M5.500 10v8M10 10v8M14 10v8M18.500 10v8M4 19.500h16"/>', shield: '<path d="M12 3.500l7 2.500v5.500c0 4.300-2.900 7.400-7 9-4.100-1.600-7-4.700-7-9V6z"/>', percent: '<path d="M6 18L18 6"/><circle cx="7.500" cy="7.500" r="2"/><circle cx="16.500" cy="16.500" r="2"/>',
+  bank: '<path d="M4 10l8-5.500 8 5.500M5.500 10v8M10 10v8M14 10v8M18.500 10v8M4 19.500h16"/>', shield: '<path d="M12 3.500l7 2.500v5.500c0 4.300-2.900 7.400-7 9-4.100-1.600-7-4.700-7-9V6z"/>', pulse: '<path d="M3 12h4l2.500-6 4 12 2.500-6h5"/>', percent: '<path d="M6 18L18 6"/><circle cx="7.500" cy="7.500" r="2"/><circle cx="16.500" cy="16.500" r="2"/>',
   dot: ''
 };
 const svg = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ""}</svg>`;
 const HUES = ["--h0", "--h1", "--h2", "--h3", "--h4", "--h5", "--h6", "--h7"];
 const tint = (hue) => `var(${hue >= 0 && hue < 8 ? HUES[hue] : "--hn"})`;
 const TONE_TINT = { good: "var(--good)", warn: "var(--warn)", bad: "var(--bad)", accent: "var(--accent)", soft: "var(--soft)" };
-const RUBRIC_HUE = { wallet: 1, repeat: 3, calendar: 6, chart: 0, bank: 4, home: 5, doc: 2, percent: 7, people: 6, shield: 3, gear: -1, data: -1, help: -1 };
+const RUBRIC_HUE = { pulse: 7, wallet: 1, repeat: 3, calendar: 6, chart: 0, bank: 4, home: 5, doc: 2, percent: 7, people: 6, shield: 3, gear: -1, data: -1, help: -1 };
 
 // --- Rangement sur le téléphone ---
 function db() {
@@ -85,10 +85,23 @@ async function run(name, params, values) {
 
 // --- Mode « avec le Mac » : l'opération part par le raccourci, sous la forme d'un petit fichier ---
 async function deposit(item) {
+  item.id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   state.pending.push(item); await set("pending", state.pending);
+  await sendToMac(item, "Envoi au Mac…");
+}
+// Annule un envoi : il disparaît d'ici, et le Mac reçoit la consigne de ne plus le proposer.
+async function cancelDeposit(item) {
+  const name = item.libelle || "cette opération";
+  if (!(await confirmSheet("Annuler l'envoi de « " + name + " » ? Le Mac ne la proposera plus. S'il l'a déjà validée, supprimez-la sur le Mac."))) return;
+  state.pending = state.pending.filter((p) => p !== item); await set("pending", state.pending);
+  render(false);
+  if (item.id) await sendToMac({ type: "annulation", annule: item.id }, "Annulation envoyée au Mac");
+  else toast("Retirée de la liste");
+}
+async function sendToMac(item, message) {
   const url = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT) + "&input=text&text=" + encodeURIComponent(JSON.stringify(item));
   window.prism.lastShortcut = url;
-  toast("Envoi au Mac…");
+  toast(message);
   if (!window.prism.dryRun) setTimeout(() => { window.location.href = url; }, 250);
 }
 
@@ -191,7 +204,7 @@ function drawItem(item) {
     const node = el("div", "spark"); const values = item.values; const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
     const points = values.map((v, index) => [(index / (values.length - 1)) * 300, 78 - ((v - lo) / span) * 72]);
     const line = points.map((p, index) => (index ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-    node.innerHTML = `<svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="Évolution du patrimoine net"><path d="${line} L300 84 L0 84 Z" fill="var(--accent)" opacity=".10"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+    node.innerHTML = `<svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="${(item.label ?? "Évolution du patrimoine net").replace(/[<>&"]/g, "")}"><path d="${line} L300 84 L0 84 Z" fill="var(--accent)" opacity=".10"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
     return node;
   }
   if (item.type === "text") return el("div", "text " + (item.style ?? ""), item.text);
@@ -201,6 +214,7 @@ function drawItem(item) {
     for (const chip of item.chips) { const b = el("button", "chip" + (chip.on ? " on" : ""), chip.title); b.onclick = () => perform(chip.action); node.append(b); }
     return node;
   }
+  if (item.type === "term") { const node = el("div", "term"); node.append(el("b", "", item.term), el("p", "", item.what), el("p", "how", item.how)); return node; }
   if (item.type === "app") return drawAppItem(item.what);
   return el("div", "text", "");
 }
@@ -253,9 +267,11 @@ function render(resetScroll = true, restore = false) {
 function homeBanners() {
   const list = [];
   if (state.mode === "mac" && state.pending.length) {
-    const sec = { title: "Envoyées au Mac, en attente de validation", items: state.pending.slice(-5).reverse().map((p) => ({ type: "row", badge: { symbol: "clock", tone: "accent" }, tone: "accent", title: p.libelle || "Opération", detail: p.date.split("-").reverse().join("/") + (p.compte ? " · " + p.compte : ""), value: (p.type === "revenu" ? "+" : "−") + String(p.montant).replace(".", ",") + " €" })),
-      note: "Elles apparaîtront dans les soldes après validation sur le Mac, puis « Actualiser depuis le Mac »." };
-    const node = drawSection(sec); node.querySelector(".card").classList.add("banner"); list.push(node);
+    const sec = { title: "Envoyées au Mac, en attente de validation", items: state.pending.slice(-5).reverse().map((p) => ({ type: "row", badge: { symbol: "clock", tone: "accent" }, tone: "accent", title: p.libelle || "Opération", detail: p.date.split("-").reverse().join("/") + (p.compte ? " · " + p.compte : ""), value: (p.type === "revenu" ? "+" : "−") + String(p.montant).replace(".", ",") + " €", action: { kind: "none" } })),
+      note: "Elles entrent dans les soldes après validation sur le Mac, puis « Actualiser depuis le Mac ». Toucher une ligne pour annuler son envoi." };
+    const node = drawSection(sec); node.querySelector(".card").classList.add("banner");
+    const shown = state.pending.slice(-5).reverse(); node.querySelectorAll(".row").forEach((rowNode, index) => { rowNode.onclick = () => cancelDeposit(shown[index]); });
+    list.push(node);
   }
   if (state.mode === "solo") {
     const days = state.lastBackup ? Math.floor((Date.parse(today()) - Date.parse(state.lastBackup)) / 86400000) : null;
@@ -285,6 +301,7 @@ function drawAppItem(what) {
     if (state.mode === "solo") frag.push(rowButton("Restaurer une copie", "Remplace les données de ce téléphone par celles du fichier choisi", () => pickFile("restore")));
     frag.push(drawItem({ type: "text", text: (state.protectedStorage === true ? "iOS protège le stockage de cette app." : "Stockage ordinaire : une copie de secours régulière est recommandée.") + ` Moteur prêt en ${state.engineMs} ms.` }));
   }
+  if (what === "tour") frag.push(rowButton("Refaire la visite guidée", "Huit étapes pour retrouver l'essentiel de l'app", () => startTour()));
   if (what === "reset") frag.push(rowButton("Effacer les données de ce téléphone", "Revient à l'écran de bienvenue", resetAll, "bad"));
   return frag;
 }
@@ -307,8 +324,13 @@ $("file").onchange = async (event) => {
   const loaded = ask({ op: "load", data: text });
   if (loaded.error) { toast(loaded.error); if (state.hasData) ask({ op: "load", data: await get("data") }); return; }
   await set("data", text); state.hasData = true;
-  if (fileIntent === "mac") { state.pending = []; await set("pending", []); toast("Données du Mac chargées"); } else toast("Copie restaurée");
-  tab("home");
+  if (fileIntent === "mac") {
+    // Ne restent en attente que les envois que le Mac n'a encore ni validés, ni écartés.
+    const done = ask({ op: "tokens" }).tokens ?? [];
+    state.pending = state.pending.filter((p) => p.id && !done.includes(p.id)); await set("pending", state.pending);
+    toast("Données du Mac chargées");
+  } else toast("Copie restaurée");
+  tab("home"); maybeTour();
 };
 
 async function changeMode() {
@@ -428,7 +450,7 @@ function setupSolo() {
   const sec = drawSection({ items: [{ type: "row", title: "Créer mon premier compte", action: { kind: "none" } }, { type: "row", title: "Restaurer une copie de secours", action: { kind: "none" } }, { type: "row", title: "Retour", tone: "soft", action: { kind: "none" } }] });
   const [create, restore, backRow] = sec.querySelectorAll(".row");
   create.onclick = () => openForm(null, null, { title: "Premier compte", submitTitle: "Créer", fields: [{ id: "name", label: "Nom", type: "text", value: "Compte courant" }, { id: "bank", label: "Banque", type: "text", value: "" }, { id: "balance", label: "Solde actuel", type: "amount", value: "" }],
-    onSubmit: async (values) => { const made = ask({ op: "create", values }); if (made.error) return made; await set("data", made.data); state.hasData = true; setTimeout(() => tab("home"), 0); return made; } });
+    onSubmit: async (values) => { const made = ask({ op: "create", values }); if (made.error) return made; await set("data", made.data); state.hasData = true; setTimeout(() => { tab("home"); maybeTour(); }, 0); return made; } });
   restore.onclick = () => pickFile("restore");
   backRow.onclick = async () => { await set("mode", null); state.mode = null; welcome(); };
   box.append(sec); $("view").replaceChildren(box);
@@ -442,6 +464,42 @@ function setupMac() {
   box.append(sec); $("view").replaceChildren(box);
 }
 
+// --- Visite guidée : au premier lancement, et à la demande depuis l'Aide ---
+const TOUR = [
+  { tab: "home", target: ".cards", title: "Vos comptes", text: "Chaque compte est une carte. Faites-les défiler de côté, et touchez-en une pour ouvrir le compte : ses opérations, son pointage, sa note." },
+  { tab: "home", target: ".actions", title: "Saisir en trois gestes", text: () => state.mode === "mac" ? "Dépense, revenu ou virement : tapez le montant, un libellé, et l'opération part vers le Mac, qui la validera." : "Dépense, revenu ou virement : tapez le montant, un libellé, et enregistrez. Sans catégorie choisie, PRISM reprend celle de vos saisies semblables." },
+  { tab: "home", target: ".monthbox", title: "Le mois en une barre", text: "Chaque couleur est une catégorie de dépense. À droite, ce qu'il reste du budget. Touchez la barre pour ouvrir le Budget." },
+  { tab: "home", target: "#period", title: "Changer de période", text: "Les flèches passent au mois précédent ou suivant. Accueil, Opérations et Budget suivent la même période." },
+  { tab: "operations", target: ".chips", title: "Retrouver une opération", text: "Recherchez par libellé, ou filtrez : dépenses, revenus, à pointer, sans catégorie. Touchez une ligne pour la modifier, la pointer ou la supprimer." },
+  { tab: "budget", target: "#primary", title: "Tenir un budget", text: () => state.mode === "mac" ? "Vos enveloppes viennent du Mac : ce qui est prévu, ce qui est dépensé, ce qu'il reste." : "Ce bouton crée une enveloppe : le montant que vous comptez dépenser dans une catégorie. Elle vaut pour ce mois et les suivants.", fallback: ".screen-head" },
+  { tab: "more", target: "section .card", title: "Tout le reste", text: "Charges fixes, Calendrier, Analyse, Patrimoine, Marché et signaux, Contrats… Chaque rubrique s'ouvre d'ici, ainsi que les Réglages et la copie de secours." },
+  { tab: "home", target: "#tabs", title: "C'est à vous", text: "Les quatre onglets sont toujours là. Pour revoir cette visite : Plus, puis Aide, « Refaire la visite guidée »." }
+];
+let tourIndex = -1;
+function endTour() { tourIndex = -1; $("tour").hidden = true; set("tourDone", true); }
+function maybeTour() { if (!state.tourDone && !location.search.includes("sansvisite")) setTimeout(() => startTour(), 350); }
+function startTour() { state.tourDone = true; closeSheet(); showTourStep(0); }
+function showTourStep(index) {
+  if (index < 0) index = 0;
+  if (index >= TOUR.length) { endTour(); tab("home"); return; }
+  tourIndex = index; const step = TOUR[index];
+  if (!state.stack.length || state.stack.length > 1 || state.stack[0].screen !== step.tab) tab(step.tab);
+  const layer = $("tour"); layer.hidden = false;
+  let target = document.querySelector(step.target); if (!target || target.hidden || !target.getBoundingClientRect().width) target = step.fallback ? document.querySelector(step.fallback) : null;
+  if (target && !["#tabs", "#period", "#primary"].includes(step.target)) target.scrollIntoView({ block: "center" });
+  const hole = $("tour-hole"), card = $("tour-card");
+  const text = typeof step.text === "function" ? step.text() : step.text;
+  $("tour-title").textContent = step.title; $("tour-text").textContent = text; $("tour-count").textContent = (index + 1) + " sur " + TOUR.length;
+  $("tour-next").textContent = index === TOUR.length - 1 ? "Terminer" : "Suivant"; $("tour-prev").hidden = index === 0;
+  if (target) {
+    const r = target.getBoundingClientRect(); const pad = 8; const top = Math.max(4, r.top - pad), height = Math.min(r.height + pad * 2, window.innerHeight * 0.5);
+    hole.hidden = false; Object.assign(hole.style, { left: Math.max(6, r.left - pad) + "px", top: top + "px", width: Math.min(window.innerWidth - 12, r.width + pad * 2) + "px", height: height + "px" });
+    const below = top + height + 14; const roomBelow = window.innerHeight - below;
+    if (roomBelow > 230) { card.style.top = below + "px"; card.style.bottom = "auto"; } else { card.style.top = "auto"; card.style.bottom = (window.innerHeight - top + 14) + "px"; }
+  } else { hole.hidden = true; card.style.top = "30%"; card.style.bottom = "auto"; }
+  $("tour-next").focus({ preventScroll: true });
+}
+
 // --- Démarrage ---
 async function start() {
   const t0 = performance.now();
@@ -449,16 +507,21 @@ async function start() {
   state.engineMs = Math.round(performance.now() - t0);
   window.prism = { state, ask, go, tab, dryRun: false };
   navigator.storage?.persist?.().then((kept) => { state.protectedStorage = kept; });
+  state.tourDone = (await get("tourDone")) === true;
   state.mode = await get("mode"); state.hide = (await get("hide")) === true; state.pending = (await get("pending")) ?? []; state.lastBackup = await get("lastBackup");
   const data = await get("data");
   if (data) { const loaded = ask({ op: "load", data }); state.hasData = !loaded.error; }
   if (!state.mode) return welcome();
   if (!state.hasData) return state.mode === "mac" ? setupMac() : setupSolo();
-  tab("home");
+  tab("home"); maybeTour();
 }
 
 $("back").innerHTML = svg("back"); $("primary").innerHTML = svg("plus");
 for (const b of $("tabs").children) b.insertAdjacentHTML("afterbegin", svg(b.dataset.icon));
+$("tour-next").onclick = () => showTourStep(tourIndex + 1);
+$("tour-prev").onclick = () => showTourStep(tourIndex - 1);
+$("tour-skip").onclick = endTour;
+window.addEventListener("resize", () => { if (tourIndex >= 0) showTourStep(tourIndex); });
 $("back").onclick = back;
 for (const b of $("tabs").children) b.onclick = () => tab(b.dataset.tab);
 $("sheet").onclick = (event) => { if (event.target === $("sheet") && !$("sheet-card").querySelector(".sheet-head")) return; };

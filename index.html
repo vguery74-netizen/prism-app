@@ -31,6 +31,15 @@
 </nav>
 <div id="sheet" hidden><div id="sheet-card" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" hidden></div>
+<div id="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+  <div id="tour-hole"></div>
+  <div id="tour-card">
+    <div id="tour-count"></div>
+    <h3 id="tour-title"></h3>
+    <p id="tour-text"></p>
+    <div class="tour-buttons"><button id="tour-skip">Passer</button><span></span><button id="tour-prev">Précédent</button><button id="tour-next">Suivant</button></div>
+  </div>
+</div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script type="module" src="app.js"></script>
 </body>
