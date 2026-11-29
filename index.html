@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>PRISM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PRISM">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root { color-scheme: light dark; --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --soft:#6e6e73; --line:rgba(0,0,0,.08); --accent:#0a6cff; --good:#1a8f3c; --warn:#b25e00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1c1c1e; --ink:#f5f5f7; --soft:#98989d; --line:rgba(255,255,255,.12); --accent:#4a9bff; --good:#30d158; --warn:#ff9f0a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.35 -apple-system, system-ui, sans-serif; padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px); -webkit-text-size-adjust:100%; }
+  h1 { font-size:30px; margin:18px 0 2px; letter-spacing:-.02em; }
+  .sub { color:var(--soft); font-size:14px; margin-bottom:14px; }
+  .card { background:var(--card); border-radius:14px; padding:14px 16px; margin:12px 0; border:1px solid var(--line); }
+  .card h2 { font-size:13px; font-weight:600; color:var(--soft); margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row small { display:block; color:var(--soft); font-size:13px; }
+  .num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pos { color:var(--good); }
+  .figs { display:flex; gap:10px; } .figs > div { flex:1; } .figs b { display:block; font-size:20px; font-variant-numeric:tabular-nums; }
+  button, .btn { font:inherit; font-weight:600; border:0; border-radius:12px; padding:13px 16px; background:var(--accent); color:#fff; width:100%; margin-top:10px; }
+  button.quiet { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  input, select { font:inherit; width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); margin-top:8px; }
+  .seg { display:flex; gap:8px; } .seg button { margin-top:8px; background:var(--bg); color:var(--ink); border:1px solid var(--line); } .seg button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .note { color:var(--soft); font-size:13px; margin-top:8px; }
+  .warn { color:var(--warn); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<h1>PRISM</h1>
+<div class="sub" id="status">Démarrage…</div>
+
+<section id="welcome" hidden>
+  <div class="card">
+    <h2>Comment utiliser PRISM sur cet iPhone ?</h2>
+    <button id="choose-solo">iPhone seul</button>
+    <div class="note">Toutes les données restent sur ce téléphone. Aucun Mac nécessaire.</div>
+    <button id="choose-mac" class="quiet">Avec PRISM sur Mac</button>
+    <div class="note">Le Mac garde les données. L'iPhone les consulte et lui envoie les opérations saisies.</div>
+  </div>
+</section>
+
+<section id="setup" hidden>
+  <div class="card">
+    <h2>Premier compte</h2>
+    <input id="setup-name" placeholder="Nom du compte" value="Compte courant">
+    <input id="setup-balance" placeholder="Solde actuel" inputmode="decimal">
+    <button id="setup-create">Créer</button>
+  </div>
+</section>
+
+<section id="main" hidden>
+  <div class="card"><h2 id="period">Période</h2>
+    <div class="figs"><div><small class="note">Revenus</small><b id="income">—</b></div><div><small class="note">Dépenses</small><b id="expenses">—</b></div></div>
+  </div>
+  <div class="card"><h2>Comptes</h2><div id="accounts"></div></div>
+  <div class="card" id="pending-card" hidden><h2>En attente d'envoi au Mac</h2><div id="pending"></div></div>
+  <div class="card"><h2>Nouvelle opération</h2>
+    <div class="seg"><button id="kind-out" class="on">Dépense</button><button id="kind-in">Revenu</button></div>
+    <input id="op-amount" placeholder="Montant" inputmode="decimal">
+    <input id="op-label" placeholder="Libellé">
+    <select id="op-account"></select>
+    <select id="op-category"></select>
+    <button id="op-save">Enregistrer</button>
+    <div class="note" id="op-note"></div>
+  </div>
+  <div class="card"><h2>Dernières opérations</h2><div id="recent"></div></div>
+  <div class="card"><h2>Données</h2>
+    <label class="btn" style="display:block;text-align:center" id="refresh-label">Actualiser depuis le Mac…<input type="file" id="file" accept=".json,application/json" hidden></label>
+    <button id="export" class="quiet">Exporter une copie de secours</button>
+    <button id="reset" class="quiet">Changer de mode</button>
+    <div class="note" id="storage"></div>
+  </div>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
