@@ -1,6 +1,6 @@
 // Garde l'app entière sur le téléphone : après la première visite, elle s'ouvre sans réseau.
 // Changer VERSION à chaque publication : c'est ce qui fait télécharger la nouvelle version.
-const VERSION = "prism-2026-11-30-2";
+const VERSION = "prism-2026-12-01-1";
 const FILES = ["./", "index.html", "app.css", "manrope.woff2", "app.js", "engine.mjs", "prism.wasm", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
